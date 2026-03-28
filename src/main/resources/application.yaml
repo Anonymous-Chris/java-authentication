@@ -21,5 +21,10 @@ spring:
         dialect: org.hibernate.dialect.MySQLDialect
     open-in-view: false
 
+security:
+  jwt:
+    secret-key: 82e0b80b4fec4edb53c492bc2ae0e5a8febc92c4a9e54e9690d614510f8b71e8
+    expiration-time: 3600000
+
 server:
   port: 7070
