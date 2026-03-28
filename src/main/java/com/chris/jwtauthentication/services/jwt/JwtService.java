@@ -20,38 +20,67 @@ public class JwtService {
     @Value("${security.jwt.secret-key}")
     private String secretKey;
 
-    @Value("${security.jwt.expiration-time}")
-    private long jwtExpiration;
+    @Value("${security.jwt.expiration-access-token-time}")
+    private long jwtAccessTokenExpiration;
 
+    @Value("${security.jwt.expiration-refresh-token-time}")
+    private long jwtRefreshTokenExpiration;
+
+    public long getJwtAccessTokenExpiration() {
+        return jwtAccessTokenExpiration;
+    }
+
+    public void setJwtAccessTokenExpiration(long jwtAccessTokenExpiration) {
+        this.jwtAccessTokenExpiration = jwtAccessTokenExpiration;
+    }
+
+    public long getJwtRefreshTokenExpiration() {
+        return jwtRefreshTokenExpiration;
+    }
+
+    public void setJwtRefreshTokenExpiration(long jwtRefreshTokenExpiration) {
+        this.jwtRefreshTokenExpiration = jwtRefreshTokenExpiration;
+    }
+
+    //extract methods
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
     }
 
-    public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
-        final Claims claims = extractAllClaims(token);
-        return claimsResolver.apply(claims);
+    public String extractTokenType(String token) {
+        return extractClaim(token, claims -> claims.get("type", String.class));
     }
 
-    public String generateToken(UserDetails userDetails) {
-        return generateToken(new HashMap<>(), userDetails);
+    public Date extractExpiration(String token) {
+        return extractClaim(token, Claims::getExpiration);
     }
 
-    public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails) {
-        return buildToken(extraClaims, userDetails, jwtExpiration);
+    public <T> T extractClaim(String token, Function<Claims, T> resolver) {
+        return resolver.apply(extractAllClaims(token));
     }
 
-    public long getExpirationTime() {
-        return jwtExpiration;
+    //generate tokens
+    public String generateAccessToken(UserDetails userDetails) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("type", "access");
+
+        return buildToken(claims, userDetails, jwtAccessTokenExpiration);
+    }
+
+    public String generateRefreshToken(UserDetails userDetails) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("type", "refresh");
+
+        return buildToken(claims, userDetails, jwtRefreshTokenExpiration);
     }
 
     private String buildToken(
-            Map<String, Object> extraClaims,
+            Map<String, Object> claims,
             UserDetails userDetails,
             long expiration
     ) {
-        return Jwts
-                .builder()
-                .setClaims(extraClaims)
+        return Jwts.builder()
+                .setClaims(claims)
                 .setSubject(userDetails.getUsername())
                 .setIssuedAt(new Date(System.currentTimeMillis()))
                 .setExpiration(new Date(System.currentTimeMillis() + expiration))
@@ -59,19 +88,29 @@ public class JwtService {
                 .compact();
     }
 
-    public boolean isTokenValid(String token, UserDetails userDetails) {
+    //validation
+    public boolean isAccessTokenValid(String token, UserDetails userDetails) {
+        return isTokenValid(token, userDetails, "access");
+    }
+
+    public boolean isRefreshTokenValid(String token, UserDetails userDetails) {
+        return isTokenValid(token, userDetails, "refresh");
+    }
+
+    private boolean isTokenValid(String token, UserDetails userDetails, String expectedType) {
         final String username = extractUsername(token);
-        return (username.equals(userDetails.getUsername())) && !isTokenExpired(token);
+        final String tokenType = extractTokenType(token);
+
+        return username.equals(userDetails.getUsername())
+                && tokenType.equals(expectedType)
+                && !isTokenExpired(token);
     }
 
     private boolean isTokenExpired(String token) {
         return extractExpiration(token).before(new Date());
     }
 
-    private Date extractExpiration(String token) {
-        return extractClaim(token, Claims::getExpiration);
-    }
-
+    //internal
     private Claims extractAllClaims(String token) {
         return Jwts
                 .parser()
