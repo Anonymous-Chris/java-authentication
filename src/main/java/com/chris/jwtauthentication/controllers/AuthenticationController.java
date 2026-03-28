@@ -38,7 +38,7 @@ public class AuthenticationController {
         LoginResponse loginResponse = new LoginResponse();
         loginResponse.setToken(jwt);
         loginResponse.setExpiresIn(jwtService.getExpirationTime());
-        loginResponse.setUsername(loginResponse.getUsername());
+        loginResponse.setUsername(loginUserDto.getEmail());
         return ResponseEntity.ok(loginResponse);
     }
 }

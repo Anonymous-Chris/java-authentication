@@ -19,11 +19,6 @@ public class RoleSeeder implements ApplicationListener<ContextRefreshedEvent> {
         this.roleRepository = roleRepository;
     }
 
-    @Override
-    public void onApplicationEvent(ContextRefreshedEvent event) {
-        this.loadRoles();
-    }
-
     private void loadRoles(){
         RoleEnum [] roleEnums = new RoleEnum[]{RoleEnum.USER, RoleEnum.ADMIN, RoleEnum.SUPERADMIN};
         Map<RoleEnum, String> roleDescriptionMap = Map.of(
@@ -39,9 +34,14 @@ public class RoleSeeder implements ApplicationListener<ContextRefreshedEvent> {
                 Role roleToCreate = new Role();
                 roleToCreate.setName(role);
                 roleToCreate.setDescription(roleDescriptionMap.get(role));
-                roleRepository.save(roleToCreate);
+                roleRepository.saveAndFlush(roleToCreate);
             });
         });
+    }
+
+    @Override
+    public void onApplicationEvent(ContextRefreshedEvent event) {
+        this.loadRoles();
     }
 
     @Override

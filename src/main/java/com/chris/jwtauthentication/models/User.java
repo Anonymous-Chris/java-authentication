@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
@@ -38,10 +39,32 @@ public class User implements UserDetails {
     @Column(updatable = true, nullable = false, name="updated_at")
     private Date updatedAt;
 
+    @ManyToOne(cascade = CascadeType.REMOVE) //when parent removed, all child are removed
+    @JoinColumn(name="role_id", referencedColumnName = "id", nullable = false)
+    private Role role;
 
+    public Role getRole() {
+        return role;
+    }
+
+    public User setRole(Role role){
+        this.role = role;
+        return  this;
+    }
+//THIS DOESNT WORK WE NEED TO SET UP LIKE ABOVE AND RETURN USER
+//    public void setRole(Role role){
+//        this.role = role;
+//    }
+//
+//    public User getUser(){
+//        return this;
+//    }
+
+    //for roles of a user. was empty before now has role so need to update
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of();
+        SimpleGrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + role.getName().toString());
+        return List.of(authority);
     }
 
     @Override
